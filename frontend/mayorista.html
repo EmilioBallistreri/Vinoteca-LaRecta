@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/css/styles.css?v=20261221_mobile_ux" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261221_mobile_ux2" />
 </head>
 <body>
 
@@ -65,7 +65,7 @@
             <line x1="3" y1="6" x2="21" y2="6"></line>
             <path d="M16 10a4 4 0 0 1-8 0"></path>
           </svg>
-          <span id="navCartCount" class="cart-badge-count">0</span>
+          <span id="navCartCount" class="cart-badge-count" aria-hidden="true">0</span>
         </button>
 
         <button id="mobileMenuToggleBtn" class="nav-btn mobile-menu-toggle-btn" aria-label="Abrir Menú" title="Menú">
@@ -141,6 +141,7 @@
 
         <!-- Columna Izquierda: Catálogo por Caja Cerrada -->
         <div>
+          <h2 class="sr-only">Catálogo Mayorista por Caja Cerrada</h2>
           <div class="wholesale-toolbar">
             <div class="wholesale-search-box">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
