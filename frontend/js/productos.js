@@ -14,7 +14,7 @@ const SUBCATEGORIES_MAP = {
 const CATEGORY_TITLES = {
   todos: { tag: 'Catálogo General de Cava', title: 'Todas las Colecciones' },
   vinos: { tag: 'Vinos de Autor & Guarda', title: 'Vinos de Alta Gama' },
-  espumantes: { tag: 'Método Tradicional, Cuvées & Sidras', title: 'Espumantes y Sidras' },
+  espumantes: { tag: 'Método Tradicional & Champenoise', title: 'Espumantes y Champagne' },
   aperitivos: { tag: 'Coctelería, Gins & Destilados Finos', title: 'Aperitivos de Selección' },
   promos: { tag: 'Selección & Oportunidades', title: 'Promociones Exclusivas de Vinoteca La Recta' }
 };
@@ -62,7 +62,7 @@ const showToast = (message) => {
   }, 3500);
 };
 
-// ================= RENDER DE SUBCATEGORÍAS =================
+// ================= RENDER DE SUBCATEGORÍAS (SOLO CON PRODUCTOS REALES) =================
 function renderSubcategories() {
   const bar = document.getElementById('subcategoriesBar');
   const list = document.getElementById('subcategoriesList');
@@ -73,20 +73,32 @@ function renderSubcategories() {
     return;
   }
 
-  const subcats = SUBCATEGORIES_MAP[state.activeCategory] || [];
-  if (subcats.length === 0) {
+  const catProducts = state.activeCategory === 'promos'
+    ? state.products.filter(p => p.category === 'promos' || (p.discount && p.discount > 0) || (p.originalPrice && p.originalPrice > p.price))
+    : state.products.filter(p => p.category?.toLowerCase() === state.activeCategory.toLowerCase());
+
+  // Agrupar subcategorías realmente presentes con su cantidad de productos (sin dead-ends vacíos)
+  const subcatCounts = new Map();
+  catProducts.forEach(p => {
+    const sub = (p.subcategory || '').trim();
+    if (!sub) return;
+    subcatCounts.set(sub, (subcatCounts.get(sub) || 0) + 1);
+  });
+
+  const activeSubcats = Array.from(subcatCounts.entries());
+  if (activeSubcats.length <= 1) {
     bar.style.display = 'none';
     return;
   }
 
   bar.style.display = 'flex';
   list.innerHTML = `
-    <button class="subcat-filter-btn ${state.activeSubcategory === 'todos' ? 'active' : ''}" data-subcat="todos">
-      Ver Todos los ${state.activeCategory.charAt(0).toUpperCase() + state.activeCategory.slice(1)}
+    <button type="button" class="subcat-filter-btn ${state.activeSubcategory === 'todos' ? 'active' : ''}" data-subcat="todos">
+      Todos (${catProducts.length})
     </button>
-    ${subcats.map(sub => `
-      <button class="subcat-filter-btn ${state.activeSubcategory === sub ? 'active' : ''}" data-subcat="${sub}">
-        ${sub}
+    ${activeSubcats.map(([sub, count]) => `
+      <button type="button" class="subcat-filter-btn ${state.activeSubcategory.toLowerCase() === sub.toLowerCase() ? 'active' : ''}" data-subcat="${sub}">
+        ${sub} (${count})
       </button>
     `).join('')}
   `;
@@ -150,6 +162,7 @@ function renderProducts() {
               <span class="card-current-price">${formatCurrency(product.price)}</span>
               ${product.originalPrice ? `<span class="card-original-price">${formatCurrency(product.originalPrice)}</span>` : ''}
             </div>
+            <button type="button" class="card-detail-hint-btn" data-action="quickview" data-id="${product.id}">Ver ficha técnica &rarr;</button>
           </div>
 
           <div class="card-purchase-row">
@@ -255,8 +268,8 @@ function openProductModal(product) {
 
   body.innerHTML = `
     <div class="product-modal-grid">
-      <div class="modal-img-col">
-        <img id="modalProductMainImg" src="${images[0]}" alt="${product.name}" />
+      <div class="product-modal-media-wrap">
+        <img id="modalProductMainImg" src="${images[0]}" alt="${product.name}" class="product-modal-img" />
         ${images.length > 1 ? `
           <div class="modal-thumbs-row">
             ${images.map((imgUrl, i) => `
@@ -267,25 +280,23 @@ function openProductModal(product) {
           </div>
         ` : ''}
       </div>
-      <div class="modal-info-col">
-        <span class="modal-bodega">${product.bodega ? product.bodega + ' • ' : ''}${product.category.toUpperCase()} • ${product.subcategory || ''}</span>
-        <h2 class="modal-title">${product.name}</h2>
+      <div class="product-modal-details">
+        <span class="card-bodega">${product.bodega ? product.bodega + ' • ' : ''}${product.category.toUpperCase()}${product.subcategory ? ' • ' + product.subcategory : ''}</span>
+        <h2 style="font-family: var(--font-serif); font-size: 2.1rem; color: #fff; line-height: 1.15; margin-bottom: 0.75rem;">${product.name}</h2>
         ${product.badge ? `<span class="card-badge promo" style="position: static; display: inline-block; margin-bottom: 0.85rem;">${product.badge}</span>` : ''}
 
-        <div class="modal-price-box">
-          <div style="display: flex; align-items: baseline; gap: 0.85rem; flex-wrap: wrap;">
-            <span class="modal-price" style="color: var(--gold-light);">${formatCurrency(product.price)}</span>
-            ${product.originalPrice ? `<span class="card-original-price" style="font-size: 1.2rem; color: #888; text-decoration: line-through;">${formatCurrency(product.originalPrice)}</span>` : ''}
+        <div style="margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--gold-border);">
+          <div style="font-size: 2rem; font-weight: 700; color: #fff; display: flex; align-items: baseline; gap: 0.85rem; flex-wrap: wrap;">
+            <span style="color: var(--gold-light);">${formatCurrency(product.price)}</span>
+            ${product.originalPrice ? `<span style="font-size: 1.2rem; color: #888; text-decoration: line-through; font-weight: 400;">${formatCurrency(product.originalPrice)}</span>` : ''}
           </div>
         </div>
 
-        <!-- Descripción (Primera) -->
-        <div class="modal-desc-block" style="margin-bottom: 1.25rem;">
-          <h4>Descripción</h4>
-          <p>${product.description || 'Etiqueta de partida limitada seleccionada por Vinoteca La Recta. Conservada bajo estricto control higrométrico y de temperatura.'}</p>
-        </div>
+        <h4 style="font-family: var(--font-brand); font-size: 0.82rem; color: var(--gold-primary); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.4rem;">Descripción:</h4>
+        <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.65; margin-bottom: 1.25rem;">
+          ${product.description || 'Etiqueta de partida limitada seleccionada por Vinoteca La Recta. Conservada bajo estricto control higrométrico y de temperatura.'}
+        </p>
 
-        <!-- Metodología de Venta & Retiro (Segunda) -->
         <div class="modal-sale-conditions">
           <div class="modal-conditions-title">
             <span>❖</span> Metodología de Venta &amp; Retiro
@@ -312,14 +323,19 @@ function openProductModal(product) {
           </a>
         </div>
 
-        <div style="margin: 1.5rem 0;">
-          <span style="font-size: 0.85rem; color: var(--text-muted);">
-            ${isOutOfStock ? 'Sin stock' : 'Hasta agotar stock'}
+        <div style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1.25rem;">
+          <div class="qty-stepper" style="padding: 0.35rem;">
+            <button type="button" id="modalQtyDec" class="qty-btn" style="width: 34px; height: 34px; font-size: 1.1rem;" aria-label="Disminuir cantidad">-</button>
+            <span id="modalQtyVal" class="qty-val" style="min-width: 40px; font-size: 1rem;">1</span>
+            <button type="button" id="modalQtyInc" class="qty-btn" style="width: 34px; height: 34px; font-size: 1.1rem;" aria-label="Aumentar cantidad">+</button>
+          </div>
+          <span style="font-size: 0.82rem; color: var(--text-muted);">
+            ${isOutOfStock ? 'Partida Agotada' : 'Hasta agotar stock'}
           </span>
         </div>
 
-        <button class="btn-primary" id="modalAddToCartBtn" style="width: 100%; justify-content: center;" ${isOutOfStock ? 'disabled' : ''}>
-          ${isOutOfStock ? 'Agotado' : 'Agregar al Carrito'}
+        <button class="btn-primary" id="modalAddToCartBtn" style="width: 100%; justify-content: center; font-size: 0.92rem;" ${isOutOfStock ? 'disabled' : ''}>
+          ${isOutOfStock ? 'Partida Agotada' : 'Agregar al Carrito'}
         </button>
       </div>
     </div>
@@ -337,17 +353,34 @@ function openProductModal(product) {
     });
   });
 
+  let qty = 1;
+  const qtyVal = document.getElementById('modalQtyVal');
+  document.getElementById('modalQtyInc')?.addEventListener('click', () => {
+    if (qty < (product.stock || 99)) {
+      qty++;
+      if (qtyVal) qtyVal.textContent = qty;
+    }
+  });
+  document.getElementById('modalQtyDec')?.addEventListener('click', () => {
+    if (qty > 1) {
+      qty--;
+      if (qtyVal) qtyVal.textContent = qty;
+    }
+  });
+
   document.getElementById('modalAddToCartBtn')?.addEventListener('click', () => {
-    cart.addItem(product, 1);
-    modal.classList.remove('active');
-    showAddedToCartModal(product, 1);
+    cart.addItem(product, qty);
+    closeProductModal();
+    showAddedToCartModal(product, qty);
   });
 
   modal.classList.add('active');
+  document.body.style.overflow = 'hidden';
 }
 
 function closeProductModal() {
   document.getElementById('productDetailModal')?.classList.remove('active');
+  document.body.style.overflow = '';
 }
 
 // ================= DRAWER DE CARRITO =================
@@ -355,11 +388,13 @@ function openCartDrawer() {
   const cartDrawer = document.getElementById('cartDrawerOverlay');
   updateCartDrawerUI(cart.getCartData());
   cartDrawer?.classList.add('active');
+  document.body.style.overflow = 'hidden';
 }
 
 function closeCartDrawer() {
   const cartDrawer = document.getElementById('cartDrawerOverlay');
   cartDrawer?.classList.remove('active');
+  document.body.style.overflow = '';
 }
 
 // ================= MODAL POST-AGREGADO AL CARRITO (CONTINUAR O FINALIZAR) =================
@@ -976,13 +1011,15 @@ function openCheckoutModal() {
   const phoneInput = document.getElementById('checkoutPhone');
   const addrInput = document.getElementById('checkoutAddress');
   if (nameInput) nameInput.value = user.name || '';
-  if (emailInput) emailInput.value = user.email || '';
+  const isInternalPlaceholderEmail = !user.email || user.email.endsWith('@vinotecalarecta.com.ar');
+  if (emailInput) emailInput.value = isInternalPlaceholderEmail ? '' : user.email;
   if (phoneInput && user.phone) phoneInput.value = user.phone;
   if (addrInput && user.address) addrInput.value = user.address;
 
   updatePaymentMethodUI();
   updateCheckoutSummary();
   modal.classList.add('active');
+  document.body.style.overflow = 'hidden';
 }
 
 function updatePaymentMethodUI() {
@@ -1174,10 +1211,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Modal Post-Agregado al Carrito
   initAddedToCartModal();
 
-  // Cerrar modales
+  // Cerrar modales y restaurar scroll
   document.querySelectorAll('.modal-close-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       btn.closest('.modal-overlay')?.classList.remove('active');
+      document.body.style.overflow = '';
+    });
+  });
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) {
+        overlay.classList.remove('active');
+        document.body.style.overflow = '';
+      }
     });
   });
 
@@ -1410,7 +1456,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initSecretAdminAccess();
   window.addEventListener('vlr:view-orders', () => openMyOrdersModal());
 
-  // Login form submit (Cliente: Nombre, DNI y Teléfono)
+  // Identificación de cliente simplificada (Nombre, DNI y Teléfono)
   document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = document.getElementById('loginName')?.value.trim();
@@ -1419,94 +1465,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     const errEl = document.getElementById('authError');
 
     if (!name || !dni || !phone) {
-      if (errEl) errEl.textContent = 'Por favor completa Nombre, DNI y Teléfono.';
+      if (errEl) errEl.textContent = 'Por favor completá Nombre, DNI y Teléfono.';
       return;
     }
 
     try {
-      if (errEl) errEl.textContent = 'Accediendo a tu cuenta...';
-      const allUsers = await api.getUsers().catch(() => []);
-      const cleanPhone = phone.replace(/\D/g, '');
-      const cleanDni = dni.replace(/\D/g, '');
-
-      const found = allUsers.find(u => {
-        const uPhone = (u.phone || '').replace(/\D/g, '');
-        const uDni = (u.dni || '').replace(/\D/g, '');
-        return (cleanDni && uDni === cleanDni) || (cleanPhone && uPhone === cleanPhone);
-      });
-
-      let userToSet;
-      if (found) {
-        userToSet = { ...found, name: name || found.name, dni: dni || found.dni, phone: phone || found.phone };
-      } else {
-        const userEmail = `cliente_${cleanPhone || cleanDni || Date.now()}@vinotecalarecta.com.ar`;
-        userToSet = {
-          id: 'cli_' + Date.now().toString(36),
-          name: name,
-          dni: dni,
-          phone: phone,
-          email: userEmail,
-          role: 'cliente',
-          createdAt: new Date().toISOString()
-        };
-        api.register({
-          name: name,
-          dni: dni,
-          phone: phone,
-          email: userEmail,
-          password: 'vlr_' + (cleanPhone.slice(-4) || '1234')
-        }).catch(() => null);
-      }
-
-      auth.setUser(userToSet);
+      if (errEl) errEl.textContent = 'Guardando tus datos...';
+      const res = await api.identifyClient({ name, dni, phone });
+      auth.setUser(res.user);
       auth.closeModal();
-      showToast(`¡Bienvenido/a ${userToSet.name}! Sesión iniciada.`);
+      showToast(`¡Bienvenido/a ${res.user.name}!`);
     } catch (err) {
-      if (errEl) errEl.textContent = err.message || 'Error al iniciar sesión.';
-    }
-  });
-
-  // Register form submit (Cliente: Nombre, DNI y Teléfono)
-  document.getElementById('registerForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const name = document.getElementById('regName')?.value.trim();
-    const dni = document.getElementById('regDni')?.value.trim();
-    const phone = document.getElementById('regPhone')?.value.trim();
-    const errEl = document.getElementById('authError');
-
-    if (!name || !dni || !phone) {
-      if (errEl) errEl.textContent = 'Por favor completa Nombre, DNI y Teléfono.';
-      return;
-    }
-
-    try {
-      if (errEl) errEl.textContent = 'Registrando cliente...';
-      const cleanPhone = phone.replace(/\D/g, '');
-      const cleanDni = dni.replace(/\D/g, '');
-      const userEmail = `cliente_${cleanPhone || cleanDni || Date.now()}@vinotecalarecta.com.ar`;
-      const newUser = {
-        id: 'cli_' + Date.now().toString(36),
-        name: name,
-        dni: dni,
-        phone: phone,
-        email: userEmail,
-        role: 'cliente',
-        createdAt: new Date().toISOString()
-      };
-
-      auth.setUser(newUser);
-      api.register({
-        name: name,
-        dni: dni,
-        phone: phone,
-        email: userEmail,
-        password: 'vlr_' + (cleanPhone.slice(-4) || '1234')
-      }).catch(() => null);
-
-      auth.closeModal();
-      showToast(`Cuenta creada con éxito. ¡Bienvenido/a ${newUser.name}!`);
-    } catch (err) {
-      if (errEl) errEl.textContent = err.message || 'Error al crear la cuenta.';
+      if (errEl) errEl.textContent = err.message || 'No pudimos guardar tus datos.';
     }
   });
 

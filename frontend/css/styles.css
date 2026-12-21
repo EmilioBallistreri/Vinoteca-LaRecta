@@ -7050,5 +7050,741 @@ body[data-festivity="dia_del_amigo"] .main-header {
   color: #000;
 }
 
+/* ==========================================================================
+   MEJORAS INTEGRALES DE UX MÓVIL, ACCESIBILIDAD, MODALES Y MAYORISTA (2026)
+   ========================================================================== */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Título de beneficios del Hero (reemplaza h4 para jerarquía accesible) */
+.hero-feat-title {
+  font-family: var(--font-brand);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold-champagne);
+  line-height: 1.3;
+  margin-bottom: 0.2rem;
+}
+
+/* Botón explícito en pantalla de bienvenida */
+.splash-enter-btn {
+  margin-top: 1.5rem;
+  padding: 0.78rem 1.75rem;
+  border-radius: 999px;
+  background: var(--gold-gradient);
+  color: #09090a;
+  font-family: var(--font-brand);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 8px 26px rgba(197, 160, 89, 0.35);
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.splash-enter-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+}
+
+/* Enlace sutil y siempre visible para abrir Ficha Técnica */
+.card-detail-hint-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.35rem;
+  padding: 0.15rem 0;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--gold-light);
+  letter-spacing: 0.02em;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.card-detail-hint-btn:hover {
+  color: #fff;
+  transform: translateX(2px);
+}
+
+.promo-quick-hint {
+  pointer-events: auto !important;
+  cursor: pointer;
+}
+
+/* Enlaces separados en tarjeta de ubicación (Nosotros) */
+.about-card-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--gold-primary);
+}
+
+.about-card-action {
+  color: var(--gold-light);
+  text-decoration: none;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+
+.about-card-action:hover {
+  color: #fff;
+  background: rgba(197, 160, 89, 0.16);
+}
+
+.about-card-sep {
+  opacity: 0.45;
+}
+
+/* Cuenta dentro del drawer móvil */
+.mobile-menu-account-slot {
+  margin-bottom: 1rem;
+}
+
+.mobile-account-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  background: rgba(197, 160, 89, 0.14);
+  border: 1px solid var(--gold-primary);
+  color: var(--gold-champagne);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mobile-account-summary {
+  background: rgba(197, 160, 89, 0.09);
+  border: 1px solid var(--gold-border);
+  border-radius: 10px;
+  padding: 0.75rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.mobile-account-name {
+  font-size: 0.86rem;
+  color: var(--text-ivory);
+}
+
+.mobile-account-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.mobile-account-mini-btn {
+  flex: 1;
+  padding: 0.45rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(197, 160, 89, 0.3);
+  color: var(--gold-champagne);
+}
+
+.mobile-account-mini-btn.logout {
+  flex: 0 0 auto;
+  color: #ef9a9a;
+  border-color: rgba(239, 154, 154, 0.35);
+}
+
+.mobile-nav-link.active {
+  background: rgba(197, 160, 89, 0.18);
+  border-color: var(--gold-primary);
+  color: var(--gold-champagne);
+}
+
+/* Modal de Identificación Simplificado */
+.auth-modal-card {
+  max-width: 440px !important;
+  padding: 2.25rem 1.85rem 1.85rem !important;
+}
+
+.auth-modal-header {
+  text-align: center;
+  margin-bottom: 1.4rem;
+  padding-right: 1.5rem;
+  padding-left: 1.5rem;
+}
+
+.auth-modal-title {
+  font-family: var(--font-serif);
+  font-size: 1.7rem;
+  color: #fff;
+  margin: 0 0 0.35rem;
+  line-height: 1.2;
+}
+
+.auth-modal-subtitle {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+  margin: 0;
+}
+
+/* Botón cerrar modal de alto contraste y fácil toque */
+.modal-close-btn {
+  top: 1rem;
+  right: 1rem;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(18, 17, 20, 0.92);
+  border: 1px solid rgba(197, 160, 89, 0.45);
+  color: var(--gold-champagne);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 25;
+  padding: 0;
+}
+
+.modal-close-btn:hover {
+  background: var(--gold-primary);
+  color: #09090a;
+  border-color: var(--gold-light);
+}
+
+/* Corrección definitiva de overflow horizontal en Ficha Técnica */
+.product-modal-grid > *,
+.product-modal-media-wrap,
+.product-modal-details,
+.modal-img-col,
+.modal-info-col {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.product-modal-details .card-bodega,
+.product-modal-details h2,
+.product-modal-details p,
+.modal-conditions-list li,
+.modal-conditions-list li > div {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.modal-whatsapp-consult-btn {
+  max-width: 100%;
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+/* Botones de Checkout Mayorista y Minorista con alto contraste garantizado */
+.btn-checkout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.9rem 1.25rem;
+  border-radius: 8px;
+  background: var(--gold-gradient);
+  color: #09090a !important;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(197, 160, 89, 0.3);
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.btn-checkout:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.btn-whatsapp-order {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 48px;
+  padding: 0.9rem 1.25rem;
+  border-radius: 8px;
+  background: #25d366;
+  color: #06140b !important;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(37, 211, 102, 0.28);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.btn-whatsapp-order:hover {
+  background: #20bd5a;
+  transform: translateY(-1px);
+}
+
+.wholesale-totals-box {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(197, 160, 89, 0.22);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.cart-summary-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #fff;
+  padding-top: 0.6rem;
+  margin-top: 0.55rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.wholesale-tier-off {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+/* Subcategorías en scroll horizontal limpio */
+.subcategories-list-scroll {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* Contraste legible en aviso legal del footer (Desktop + Mobile) */
+.footer-legal-notice {
+  color: #b5afa4 !important;
+  opacity: 0.88 !important;
+}
+
+/* ==========================================================================
+   AJUSTES DEDICADOS PARA CELULARES (<= 768px y <= 640px)
+   ========================================================================== */
+@media (max-width: 768px) {
+  /* 1. Eliminar botón flotante de Carrito redundante (ya está en la barra fija superior) */
+  .floating-cart-btn {
+    display: none !important;
+  }
+
+  .floating-actions-container {
+    bottom: 1rem !important;
+    right: 1rem !important;
+    z-index: 950 !important;
+  }
+
+  .floating-wsp-btn {
+    width: 48px !important;
+    height: 48px !important;
+    box-shadow: 0 6px 20px rgba(37, 211, 102, 0.38), 0 3px 10px rgba(0, 0, 0, 0.65) !important;
+  }
+
+  .floating-wsp-btn svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  /* Espacio inferior en el footer para que el botón de WhatsApp nunca tape el texto */
+  .site-footer {
+    padding-bottom: 4.5rem !important;
+  }
+
+  .footer-legal-notice {
+    font-size: 0.72rem !important;
+    line-height: 1.45 !important;
+    max-width: 340px !important;
+  }
+
+  /* 2. Toasts centrados sin recorte lateral */
+  .toast-container {
+    left: 1rem !important;
+    right: 1rem !important;
+    bottom: 4.75rem !important;
+    align-items: center;
+  }
+
+  .toast {
+    width: 100%;
+    max-width: 100%;
+    padding: 0.85rem 1rem;
+    font-size: 0.84rem;
+    line-height: 1.35;
+  }
+
+  /* 3. Cinta festiva compacta de 1 línea y partículas discretas detrás */
+  .festivity-top-ribbon {
+    padding: 0.42rem 0 !important;
+  }
+
+  .festivity-ribbon-inner {
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+    gap: 0.5rem !important;
+  }
+
+  .festivity-ribbon-text {
+    display: none !important;
+  }
+
+  .festivity-ribbon-badge {
+    font-size: 0.68rem !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .festivity-ribbon-link {
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-size: 0.74rem !important;
+  }
+
+  .festivity-ambient-decor {
+    z-index: 1 !important;
+    opacity: 0.35 !important;
+  }
+
+  /* 4. Hero móvil con mejor contraste y altura balanceada */
+  .hero-section {
+    padding: 2.25rem 0 2.5rem !important;
+  }
+
+  .hero-overlay {
+    background: linear-gradient(180deg, rgba(9, 9, 10, 0.58) 0%, rgba(9, 9, 10, 0.82) 100%) !important;
+  }
+
+  .hero-description {
+    font-size: 0.98rem !important;
+    line-height: 1.55 !important;
+    margin-bottom: 1.35rem !important;
+  }
+
+  .hero-features-bar {
+    margin-top: 1.4rem !important;
+    padding: 0.9rem 1rem !important;
+    gap: 0.75rem !important;
+  }
+
+  .hero-feat-title {
+    font-size: 0.78rem !important;
+  }
+
+  /* Banner festivo compacto y botones del mismo ancho */
+  .festivity-banner-section {
+    padding: 1.75rem 0 0.75rem !important;
+  }
+
+  .festivity-campaign-card {
+    padding: 1.5rem 1.15rem !important;
+    border-radius: 16px !important;
+  }
+
+  .festivity-campaign-title {
+    font-size: 1.65rem !important;
+  }
+
+  .festivity-campaign-sub {
+    font-size: 0.88rem !important;
+    line-height: 1.5 !important;
+    margin-bottom: 1.2rem !important;
+  }
+
+  .festivity-campaign-actions {
+    flex-direction: column;
+    width: 100%;
+    gap: 0.65rem;
+  }
+
+  .festivity-campaign-actions .btn-primary,
+  .festivity-campaign-actions .btn-secondary {
+    width: 100%;
+    justify-content: center;
+    min-height: 46px;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+
+  /* 5. Acortar scroll en Pre-venta: ocultar las 3 tarjetas redundantes en celular (quedan los pills directos) */
+  .preventa-section {
+    padding: 2.5rem 0 3rem !important;
+  }
+
+  .preventa-categories-grid {
+    display: none !important;
+  }
+
+  .preventa-products-wrapper {
+    margin-top: 1.5rem !important;
+    padding-top: 1.25rem !important;
+  }
+
+  /* 6. Cart Drawer a pantalla completa y sin bordes redondeados en móvil */
+  .cart-drawer {
+    max-width: 100% !important;
+    border-radius: 0 !important;
+    border-left: none !important;
+  }
+
+  /* 7. Modales sin overflow horizontal y botón cerrar siempre visible */
+  .modal-overlay {
+    padding: 0.5rem !important;
+  }
+
+  .modal-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 1.25rem 1rem 1.35rem !important;
+    max-height: 92dvh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    border-radius: 14px !important;
+  }
+
+  .modal-card.modal-large .modal-close-btn {
+    position: sticky;
+    top: 0;
+    float: right;
+    margin: -0.25rem 0 0.5rem 0.5rem;
+  }
+
+  .product-modal-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 1rem !important;
+    clear: both;
+  }
+
+  .product-modal-img {
+    height: 210px !important;
+    max-height: 210px !important;
+    padding: 0.5rem !important;
+  }
+
+  /* 8. Catálogo (/productos) más compacto para ver productos sin tanto scroll */
+  .catalog-refined-header {
+    padding: 1.35rem 0 1rem !important;
+  }
+
+  .catalog-refined-header .section-title {
+    font-size: 1.5rem !important;
+    margin-bottom: 0.35rem !important;
+  }
+
+  .catalog-refined-header .section-ornament {
+    margin: 0.35rem auto !important;
+  }
+
+  .catalog-refined-header .section-subtitle {
+    display: none !important;
+  }
+
+  .subcategories-bar {
+    padding: 0.65rem 0.85rem !important;
+    margin: 0 0 1rem !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .subcategories-bar::-webkit-scrollbar,
+  .subcategories-list-scroll::-webkit-scrollbar,
+  .wholesale-cat-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .subcategories-bar-label {
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-right: 0.25rem !important;
+  }
+
+  .subcategories-list-scroll {
+    flex-wrap: nowrap !important;
+  }
+
+  .subcat-filter-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-size: 0.75rem !important;
+    padding: 0.38rem 0.8rem !important;
+  }
+
+  .wholesale-cat-pills {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 0.25rem;
+  }
+
+  .wholesale-cat-pill {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+
+/* Grilla Boutique de 2 Columnas en Celulares + Formulario Mayorista 1 Columna */
+@media (max-width: 640px) {
+  .products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.7rem !important;
+    max-width: 100% !important;
+    margin-top: 1.15rem !important;
+  }
+
+  .product-card {
+    min-width: 0;
+    border-radius: 12px !important;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card-img-wrap {
+    height: 155px !important;
+    padding: 0.65rem 0.45rem !important;
+  }
+
+  .card-img-wrap img {
+    max-height: 132px !important;
+  }
+
+  .card-badge {
+    font-size: 0.6rem !important;
+    padding: 0.16rem 0.45rem !important;
+    top: 8px !important;
+    left: 8px !important;
+  }
+
+  .card-body {
+    padding: 0.7rem 0.65rem 0.75rem !important;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .card-bodega {
+    font-size: 0.62rem !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    margin-bottom: 0.2rem !important;
+  }
+
+  .card-title {
+    font-size: 0.86rem !important;
+    line-height: 1.25 !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.15rem !important;
+    margin-bottom: 0.4rem !important;
+  }
+
+  .card-pricing {
+    margin-bottom: 0.55rem !important;
+  }
+
+  .card-price-row {
+    gap: 0.35rem !important;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+
+  .card-current-price {
+    font-size: 1.05rem !important;
+  }
+
+  .card-original-price {
+    font-size: 0.72rem !important;
+  }
+
+  .card-detail-hint-btn {
+    font-size: 0.68rem !important;
+    margin-top: 0.2rem !important;
+  }
+
+  .card-purchase-row {
+    flex-direction: column !important;
+    gap: 0.4rem !important;
+  }
+
+  .card-purchase-row .card-qty-stepper {
+    width: 100% !important;
+    height: 32px !important;
+  }
+
+  .card-purchase-row .card-qty-btn {
+    width: 34px !important;
+    font-size: 1rem !important;
+  }
+
+  .card-purchase-row .card-add-btn {
+    width: 100% !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    font-size: 0.76rem !important;
+    padding: 0 0.5rem !important;
+  }
+
+  /* Formulario Mayorista a 1 columna limpia sin textos cortados */
+  .wholesale-form-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.65rem !important;
+  }
+
+  .wholesale-form-grid .full-span {
+    grid-column: 1 / -1 !important;
+  }
+
+  .wholesale-products-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .wholesale-hero {
+    padding: 2rem 0 1.75rem !important;
+  }
+
+  .wholesale-hero-title {
+    font-size: 1.85rem !important;
+  }
+}
+
+
 
 

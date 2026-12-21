@@ -7,6 +7,28 @@ const LOCAL_USERS_KEY = 'vlr_local_users';
 const LOCAL_ORDERS_KEY = 'vlr_local_orders';
 const LOCAL_ACTIVITY_KEY = 'vlr_local_activity';
 
+// Convertir rutas locales de imágenes a sus versiones WebP optimizadas
+export function optimizeLocalImageUrl(url) {
+  if (!url || typeof url !== 'string') return url;
+  if (/^\/public\/(hero|promotions|products)\/[^?]+\.(png|jpe?g)$/i.test(url)) {
+    return url.replace(/\.(png|jpe?g)$/i, '.webp');
+  }
+  if (/^\/public\/(nosotros-solsticio|logo-vinoteca)\.(png|jpe?g)$/i.test(url)) {
+    return url.replace(/\.(png|jpe?g)$/i, '.webp');
+  }
+  return url;
+}
+
+function normalizeProductMedia(p) {
+  if (!p || typeof p !== 'object') return p;
+  const copy = { ...p };
+  if (copy.image) copy.image = optimizeLocalImageUrl(copy.image);
+  if (Array.isArray(copy.images)) {
+    copy.images = copy.images.map(optimizeLocalImageUrl);
+  }
+  return copy;
+}
+
 const SUPERADMIN_EMAILS = [
   'vinotecalarecta7@gmail.com'
 ];
@@ -293,6 +315,47 @@ export const api = {
     return { success: true, user: safeUser };
   },
 
+  async identifyClient({ name, dni, phone }) {
+    const cleanPhone = String(phone || '').replace(/\D/g, '');
+    const cleanDni = String(dni || '').replace(/\D/g, '');
+
+    try {
+      const res = await fetch('/api/auth/client-identify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, dni, phone })
+      });
+      const data = await safeParseJson(res);
+      if (data && !data.__nonJsonError && res.ok && data.user) {
+        return data;
+      }
+    } catch (_) {}
+
+    // Fallback local sin exponer listado global de usuarios
+    const localUsers = getLocalUsers();
+    const found = localUsers.find(u => {
+      const uPhone = String(u.phone || '').replace(/\D/g, '');
+      const uDni = String(u.dni || '').replace(/\D/g, '');
+      return (cleanDni && uDni === cleanDni) || (cleanPhone && uPhone === cleanPhone);
+    });
+
+    const userEmail = found?.email || `cliente_${cleanPhone || cleanDni || Date.now()}@vinotecalarecta.com.ar`;
+    const clientUser = {
+      id: found?.id || ('cli_' + Date.now().toString(36)),
+      name: String(name || found?.name || 'Cliente').trim(),
+      dni: String(dni || found?.dni || '').trim(),
+      phone: String(phone || found?.phone || '').trim(),
+      email: userEmail,
+      role: 'cliente',
+      createdAt: found?.createdAt || new Date().toISOString()
+    };
+
+    const nextLocal = localUsers.filter(u => u.id !== clientUser.id);
+    nextLocal.push(clientUser);
+    saveLocalUsers(nextLocal);
+    return { success: true, user: clientUser, existing: Boolean(found) };
+  },
+
   // PRODUCTS
   async getProducts(params = {}) {
     const query = new URLSearchParams();
@@ -331,12 +394,12 @@ export const api = {
         minStock: 2,
         isFeatured: true,
         badge: 'PROMO EXCLUSIVA',
-        image: '/public/promotions/salentein-1-cover.png',
+        image: '/public/promotions/salentein-1-cover.webp',
         images: [
-          '/public/promotions/salentein-1-cover.png',
-          '/public/promotions/salentein-2.png',
-          '/public/promotions/salentein-3.png',
-          '/public/promotions/salentein-4.png'
+          '/public/promotions/salentein-1-cover.webp',
+          '/public/promotions/salentein-2.webp',
+          '/public/promotions/salentein-3.webp',
+          '/public/promotions/salentein-4.webp'
         ],
         description: '1 caja Salentein Malbec + 1 caja Salentein Extra Brut $ 152.000 y llevate de regalo 1 frapera de aluminio, con manijas de cuero y logo de la bodega ideal para vestir tu mesa'
       },
@@ -352,12 +415,12 @@ export const api = {
         minStock: 2,
         isFeatured: true,
         badge: 'PROMO EXCLUSIVA',
-        image: '/public/promotions/lasperdices-1-cover.png',
+        image: '/public/promotions/lasperdices-1-cover.webp',
         images: [
-          '/public/promotions/lasperdices-1-cover.png',
-          '/public/promotions/lasperdices-2.png',
-          '/public/promotions/lasperdices-3.png',
-          '/public/promotions/lasperdices-4.png'
+          '/public/promotions/lasperdices-1-cover.webp',
+          '/public/promotions/lasperdices-2.webp',
+          '/public/promotions/lasperdices-3.webp',
+          '/public/promotions/lasperdices-4.webp'
         ],
         description: 'Comprando 5 botellas de Exploración Malbec la sexta botella va sin cargo.! Valor del combo $ 81.250'
       },
@@ -372,13 +435,13 @@ export const api = {
         minStock: 3,
         isFeatured: true,
         badge: 'PROMO EXCLUSIVA',
-        image: '/public/promotions/donnicanor-1-cover.png',
+        image: '/public/promotions/donnicanor-1-cover.webp',
         images: [
-          '/public/promotions/donnicanor-1-cover.png',
-          '/public/promotions/donnicanor-2.png',
-          '/public/promotions/donnicanor-3.png',
-          '/public/promotions/donnicanor-4.png',
-          '/public/promotions/donnicanor-5.png'
+          '/public/promotions/donnicanor-1-cover.webp',
+          '/public/promotions/donnicanor-2.webp',
+          '/public/promotions/donnicanor-3.webp',
+          '/public/promotions/donnicanor-4.webp',
+          '/public/promotions/donnicanor-5.webp'
         ],
         description: 'Comprando 1 caja de Don Nicanor Barrel Select x 6 unid a $ 110.000, llevate de obsequio 1 sacacorchos premium con logo de la bodega.'
       }
@@ -411,7 +474,7 @@ export const api = {
         p.category.toLowerCase().includes(q)
       );
     }
-    return merged;
+    return merged.map(normalizeProductMedia);
   },
 
   async getProductById(id) {

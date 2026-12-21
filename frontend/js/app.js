@@ -56,7 +56,7 @@ function renderPreventaCategories() {
       id: 'espumantes',
       title: 'Espumantes y Champagne',
       tag: 'Cuvées, Método Champenoise & Tradicional',
-      desc: 'selección especial de espumantes método champenoise y tradicional',
+      desc: 'Selección especial de espumantes método champenoise y tradicional.',
       iconSvg: `
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M7 21h10m-5-3v3m-3-9a3 3 0 0 1 6 0v2a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2v-2z"></path>
@@ -95,7 +95,7 @@ function renderPreventaCategories() {
   grid.innerHTML = categories.map(cat => {
     const count = state.products.filter(p => p.category === cat.id).length;
     return `
-      <article class="preventa-card" data-category="${cat.id}" role="button" tabindex="0" title="Ver directamente los productos de ${cat.title}">
+      <article class="preventa-card" data-category="${cat.id}" tabindex="0" title="Ver directamente los productos de ${cat.title}">
         <div class="preventa-card-badge">PRE-VENTA</div>
         <div class="preventa-icon-wrap">${cat.iconSvg}</div>
         <div class="preventa-card-info">
@@ -117,6 +117,28 @@ function renderPreventaCategories() {
     `;
   }).join('');
 
+  // Actualizar contadores reales en los pills de filtro
+  const allPreventa = state.products.filter(p => p.category !== 'promos');
+  const countMap = {
+    todos: allPreventa.length,
+    espumantes: state.products.filter(p => p.category === 'espumantes').length,
+    vinos: state.products.filter(p => p.category === 'vinos').length,
+    aperitivos: state.products.filter(p => p.category === 'aperitivos').length
+  };
+  const labelMap = {
+    todos: `❖ Todos (${countMap.todos})`,
+    espumantes: `🍾 Espumantes (${countMap.espumantes})`,
+    vinos: `🍷 Vinos (${countMap.vinos})`,
+    aperitivos: `🍸 Aperitivos (${countMap.aperitivos})`
+  };
+  document.querySelectorAll('.preventa-pill-btn').forEach(btn => {
+    const catId = btn.getAttribute('data-category');
+    if (catId && labelMap[catId]) {
+      btn.textContent = labelMap[catId];
+    }
+    btn.onclick = () => selectPreventaCategory(catId, true);
+  });
+
   grid.querySelectorAll('.preventa-card').forEach(card => {
     const handleSelect = () => {
       const catId = card.getAttribute('data-category');
@@ -130,32 +152,24 @@ function renderPreventaCategories() {
       }
     });
   });
-
-  // Pills de filtro directo debajo de las 3 cards
-  document.querySelectorAll('.preventa-pill-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const catId = btn.getAttribute('data-category');
-      selectPreventaCategory(catId, true);
-    });
-  });
 }
 
 const PREVENTA_TITLES = {
   todos: {
     tag: 'Colección Completa de Cava • Pre-venta',
-    title: 'Todos los Productos de Colección (12)'
+    title: 'Todos los Productos de Colección'
   },
   espumantes: {
     tag: 'Burbujas Finas, Cuvées & Champagne',
-    title: 'Espumantes y Champagne de Colección (4)'
+    title: 'Espumantes y Champagne de Colección'
   },
   vinos: {
     tag: 'Añadas Históricas & Terroirs de Autor',
-    title: 'Vinos de Autor & Colección (4)'
+    title: 'Vinos de Autor & Colección'
   },
   aperitivos: {
     tag: 'Botánicos Nobles & Coctelería Fina',
-    title: 'Aperitivos tradicionales (4)'
+    title: 'Aperitivos Tradicionales'
   }
 };
 
@@ -183,12 +197,15 @@ function selectPreventaCategory(catId, shouldScroll = false) {
     }
   });
 
-  // Actualizar títulos
-  const info = PREVENTA_TITLES[catId] || PREVENTA_TITLES.vinos;
+  // Actualizar títulos con contador real
+  const info = PREVENTA_TITLES[catId] || PREVENTA_TITLES.todos;
+  const count = (!catId || catId === 'todos')
+    ? state.products.filter(p => p.category !== 'promos').length
+    : state.products.filter(p => p.category === catId).length;
   const tagEl = document.getElementById('preventaSelectedTag');
   const titleEl = document.getElementById('preventaSelectedTitle');
   if (tagEl) tagEl.textContent = info.tag;
-  if (titleEl) titleEl.textContent = info.title;
+  if (titleEl) titleEl.textContent = count > 0 ? `${info.title} (${count})` : info.title;
 
   // Renderizar la grilla de productos
   renderPreventaProductsGrid(catId);
@@ -242,6 +259,7 @@ function renderPreventaProductsGrid(catId) {
               <span class="card-current-price">${formatCurrency(product.price)}</span>
               ${product.originalPrice ? `<span class="card-original-price">${formatCurrency(product.originalPrice)}</span>` : ''}
             </div>
+            <button type="button" class="card-detail-hint-btn" data-action="quickview" data-id="${product.id}">Ver ficha técnica &rarr;</button>
           </div>
 
           <div class="card-purchase-row">
@@ -375,6 +393,7 @@ function renderProducts() {
               <span class="card-current-price">${formatCurrency(product.price)}</span>
               ${product.originalPrice ? `<span class="card-original-price">${formatCurrency(product.originalPrice)}</span>` : ''}
             </div>
+            <button type="button" class="card-detail-hint-btn" data-action="quickview" data-id="${product.id}">Ver ficha técnica &rarr;</button>
           </div>
 
           <div class="card-purchase-row">
@@ -658,10 +677,12 @@ function openCartDrawer() {
     subtotal: cart.getSubtotal()
   });
   document.getElementById('cartDrawerOverlay')?.classList.add('active');
+  document.body.style.overflow = 'hidden';
 }
 
 function closeCartDrawer() {
   document.getElementById('cartDrawerOverlay')?.classList.remove('active');
+  document.body.style.overflow = '';
 }
 
 
@@ -791,10 +812,12 @@ function openProductModal(product) {
   });
 
   modal.classList.add('active');
+  document.body.style.overflow = 'hidden';
 }
 
 function closeProductModal() {
   document.getElementById('productDetailModal')?.classList.remove('active');
+  document.body.style.overflow = '';
 }
 
 // ================= MODAL POST-AGREGADO AL CARRITO (CONTINUAR O FINALIZAR) =================
@@ -1160,13 +1183,15 @@ function openCheckoutModal() {
   const phoneIn = document.getElementById('checkoutPhone');
   const addressIn = document.getElementById('checkoutAddress');
   if (nameIn) nameIn.value = user.name || '';
-  if (emailIn) emailIn.value = user.email || '';
+  const isInternalPlaceholderEmail = !user.email || user.email.endsWith('@vinotecalarecta.com.ar');
+  if (emailIn) emailIn.value = isInternalPlaceholderEmail ? '' : user.email;
   if (phoneIn && user.phone) phoneIn.value = user.phone;
   if (addressIn && user.address) addressIn.value = user.address;
 
   updatePaymentMethodUI();
   updateCheckoutSummary();
   modal.classList.add('active');
+  document.body.style.overflow = 'hidden';
 }
 
 function updatePaymentMethodUI() {
@@ -1186,6 +1211,7 @@ function updatePaymentMethodUI() {
 
 function closeCheckoutModal() {
   document.getElementById('checkoutModal')?.classList.remove('active');
+  document.body.style.overflow = '';
 }
 
 function updateCheckoutSummary() {
@@ -1206,14 +1232,27 @@ function updateCheckoutSummary() {
 // ================= SETUP EVENT LISTENERS =================
 
 function setupEventListeners() {
-  // Navigation Links
-  // Delegación global para navegación interna fluida (soporta elementos estáticos y dinámicos)
+  // Delegación global única para navegación por anclas (#preventa, #promos, #nosotros, #inicio)
   document.addEventListener('click', (e) => {
-    const preventaAnchor = e.target.closest('a[href="#preventa"], a[href$="/#preventa"]');
-    if (preventaAnchor) {
+    const anchor = e.target.closest('a[href^="#"], a[href^="/#"]');
+    if (!anchor) return;
+    const rawHref = anchor.getAttribute('href') || '';
+    const hashIndex = rawHref.indexOf('#');
+    if (hashIndex === -1) return;
+    const targetId = rawHref.substring(hashIndex);
+    if (!targetId || targetId === '#') return;
+
+    // Cerrar drawer móvil limpiando el bloqueo de scroll
+    const drawer = document.getElementById('mobileMenuDrawer');
+    if (drawer?.classList.contains('active')) {
+      drawer.classList.remove('active');
+      drawer.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    if (targetId === '#preventa') {
       e.preventDefault();
-      document.getElementById('mobileMenuDrawer')?.classList.remove('active');
-      const cat = preventaAnchor.getAttribute('data-category');
+      const cat = anchor.getAttribute('data-category');
       if (cat) {
         selectPreventaCategory(cat, true);
       } else {
@@ -1223,48 +1262,11 @@ function setupEventListeners() {
       return;
     }
 
-    const promosAnchor = e.target.closest('a[href="#promos"], a[href$="/#promos"]');
-    if (promosAnchor) {
+    const targetEl = document.querySelector(targetId);
+    if (targetEl) {
       e.preventDefault();
-      document.getElementById('mobileMenuDrawer')?.classList.remove('active');
-      const promosEl = document.getElementById('promos');
-      if (promosEl) promosEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  });
-
-  document.querySelectorAll('a[href^="#"], a[href*="/#"]').forEach(anchor => {
-    anchor.addEventListener('click', function (e) {
-      const rawHref = this.getAttribute('href');
-      const hashIndex = rawHref.indexOf('#');
-      if (hashIndex === -1) return;
-      const targetId = rawHref.substring(hashIndex);
-      if (targetId === '#') return;
-
-      // Cerrar drawer de menú móvil si está desplegado
-      document.getElementById('mobileMenuDrawer')?.classList.remove('active');
-
-      if (targetId === '#preventa') {
-        e.preventDefault();
-        const cat = this.getAttribute('data-category');
-        if (cat) {
-          selectPreventaCategory(cat, true);
-        } else {
-          // Al tocar Pre-venta llevar directamente al usuario a ver los productos
-          const wrapper = document.getElementById('preventaProductsWrapper') || document.getElementById('preventa');
-          if (wrapper) {
-            wrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }
-        return;
-      }
-
-      const targetEl = document.querySelector(targetId);
-      if (targetEl) {
-        e.preventDefault();
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    });
   });
 
   // Filter Pills
@@ -1305,10 +1307,19 @@ function setupEventListeners() {
   // Modal WhatsApp Express
   initWspExpressModal();
 
-  // Modals Close buttons
+  // Modals Close buttons & backdrop clicks
   document.querySelectorAll('.modal-close-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       btn.closest('.modal-overlay')?.classList.remove('active');
+      document.body.style.overflow = '';
+    });
+  });
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) {
+        overlay.classList.remove('active');
+        document.body.style.overflow = '';
+      }
     });
   });
 
@@ -1449,7 +1460,7 @@ function setupEventListeners() {
   initSecretAdminAccess();
   window.addEventListener('vlr:view-orders', () => openMyOrdersModal());
 
-  // Login form submit (Cliente: Nombre, DNI y Teléfono)
+  // Identificación de cliente simplificada (Nombre, DNI y Teléfono)
   document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = document.getElementById('loginName')?.value.trim();
@@ -1458,94 +1469,18 @@ function setupEventListeners() {
     const errEl = document.getElementById('authError');
 
     if (!name || !dni || !phone) {
-      if (errEl) errEl.textContent = 'Por favor completa Nombre, DNI y Teléfono.';
+      if (errEl) errEl.textContent = 'Por favor completá Nombre, DNI y Teléfono.';
       return;
     }
 
     try {
-      if (errEl) errEl.textContent = 'Accediendo a tu cuenta...';
-      const allUsers = await api.getUsers().catch(() => []);
-      const cleanPhone = phone.replace(/\D/g, '');
-      const cleanDni = dni.replace(/\D/g, '');
-
-      const found = allUsers.find(u => {
-        const uPhone = (u.phone || '').replace(/\D/g, '');
-        const uDni = (u.dni || '').replace(/\D/g, '');
-        return (cleanDni && uDni === cleanDni) || (cleanPhone && uPhone === cleanPhone);
-      });
-
-      let userToSet;
-      if (found) {
-        userToSet = { ...found, name: name || found.name, dni: dni || found.dni, phone: phone || found.phone };
-      } else {
-        const userEmail = `cliente_${cleanPhone || cleanDni || Date.now()}@vinotecalarecta.com.ar`;
-        userToSet = {
-          id: 'cli_' + Date.now().toString(36),
-          name: name,
-          dni: dni,
-          phone: phone,
-          email: userEmail,
-          role: 'cliente',
-          createdAt: new Date().toISOString()
-        };
-        api.register({
-          name: name,
-          dni: dni,
-          phone: phone,
-          email: userEmail,
-          password: 'vlr_' + (cleanPhone.slice(-4) || '1234')
-        }).catch(() => null);
-      }
-
-      auth.setUser(userToSet);
+      if (errEl) errEl.textContent = 'Guardando tus datos...';
+      const res = await api.identifyClient({ name, dni, phone });
+      auth.setUser(res.user);
       auth.closeModal();
-      showToast(`¡Bienvenido/a ${userToSet.name}! Sesión iniciada.`);
+      showToast(`¡Bienvenido/a ${res.user.name}!`);
     } catch (err) {
-      if (errEl) errEl.textContent = err.message || 'Error al iniciar sesión.';
-    }
-  });
-
-  // Register form submit (Cliente: Nombre, DNI y Teléfono)
-  document.getElementById('registerForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const name = document.getElementById('regName')?.value.trim();
-    const dni = document.getElementById('regDni')?.value.trim();
-    const phone = document.getElementById('regPhone')?.value.trim();
-    const errEl = document.getElementById('authError');
-
-    if (!name || !dni || !phone) {
-      if (errEl) errEl.textContent = 'Por favor completa Nombre, DNI y Teléfono.';
-      return;
-    }
-
-    try {
-      if (errEl) errEl.textContent = 'Creando cuenta de cliente...';
-      const cleanPhone = phone.replace(/\D/g, '');
-      const cleanDni = dni.replace(/\D/g, '');
-      const userEmail = `cliente_${cleanPhone || cleanDni || Date.now()}@vinotecalarecta.com.ar`;
-      const newUser = {
-        id: 'cli_' + Date.now().toString(36),
-        name: name,
-        dni: dni,
-        phone: phone,
-        email: userEmail,
-        role: 'cliente',
-        createdAt: new Date().toISOString()
-      };
-
-      auth.setUser(newUser);
-      api.register({
-        name: name,
-        dni: dni,
-        phone: phone,
-        email: userEmail,
-        password: 'vlr_' + (cleanPhone.slice(-4) || '1234')
-      }).catch(() => null);
-
-      auth.closeModal();
-      showToast(`¡Cuenta creada con éxito! Bienvenido/a ${newUser.name}.`);
-    } catch (err) {
-      if (errEl) errEl.textContent = err.message || 'Error al crear la cuenta.';
+      if (errEl) errEl.textContent = err.message || 'No pudimos guardar tus datos.';
     }
   });
 
@@ -1826,12 +1761,12 @@ const FALLBACK_EXCLUSIVE_PROMOS = [
     minStock: 2,
     isFeatured: true,
     badge: "PROMO EXCLUSIVA",
-    image: "/public/promotions/salentein-1-cover.png",
+    image: "/public/promotions/salentein-1-cover.webp",
     images: [
-      "/public/promotions/salentein-1-cover.png",
-      "/public/promotions/salentein-2.png",
-      "/public/promotions/salentein-3.png",
-      "/public/promotions/salentein-4.png"
+      "/public/promotions/salentein-1-cover.webp",
+      "/public/promotions/salentein-2.webp",
+      "/public/promotions/salentein-3.webp",
+      "/public/promotions/salentein-4.webp"
     ],
     description: "1 caja Salentein Malbec + 1 caja Salentein Extra Brut $ 152.000 y llevate de regalo 1 frapera de aluminio, con manijas de cuero y logo de la bodega ideal para vestir tu mesa"
   },
@@ -1847,12 +1782,12 @@ const FALLBACK_EXCLUSIVE_PROMOS = [
     minStock: 2,
     isFeatured: true,
     badge: "PROMO EXCLUSIVA",
-    image: "/public/promotions/lasperdices-1-cover.png",
+    image: "/public/promotions/lasperdices-1-cover.webp",
     images: [
-      "/public/promotions/lasperdices-1-cover.png",
-      "/public/promotions/lasperdices-2.png",
-      "/public/promotions/lasperdices-3.png",
-      "/public/promotions/lasperdices-4.png"
+      "/public/promotions/lasperdices-1-cover.webp",
+      "/public/promotions/lasperdices-2.webp",
+      "/public/promotions/lasperdices-3.webp",
+      "/public/promotions/lasperdices-4.webp"
     ],
     description: "Comprando 5 botellas de Exploración Malbec la sexta botella va sin cargo.! Valor del combo $ 81.250"
   },
@@ -1867,13 +1802,13 @@ const FALLBACK_EXCLUSIVE_PROMOS = [
     minStock: 3,
     isFeatured: true,
     badge: "PROMO EXCLUSIVA",
-    image: "/public/promotions/donnicanor-1-cover.png",
+    image: "/public/promotions/donnicanor-1-cover.webp",
     images: [
-      "/public/promotions/donnicanor-1-cover.png",
-      "/public/promotions/donnicanor-2.png",
-      "/public/promotions/donnicanor-3.png",
-      "/public/promotions/donnicanor-4.png",
-      "/public/promotions/donnicanor-5.png"
+      "/public/promotions/donnicanor-1-cover.webp",
+      "/public/promotions/donnicanor-2.webp",
+      "/public/promotions/donnicanor-3.webp",
+      "/public/promotions/donnicanor-4.webp",
+      "/public/promotions/donnicanor-5.webp"
     ],
     description: "Comprando 1 caja de Don Nicanor Barrel Select x 6 unid a $ 110.000, llevate de obsequio 1 sacacorchos premium con logo de la bodega."
   }
@@ -1903,17 +1838,21 @@ function renderPromosGrid() {
       const discountTag = promo.badge || 'PROMO EXCLUSIVA';
       const isOutOfStock = promo.stock !== undefined ? promo.stock <= 0 : false;
 
+      const hasMultipleImages = images.length > 1;
+
       return `
       <article class="promo-card-item" data-id="${promo.id}" style="cursor: pointer;" title="Hacer clic para ver detalles y ficha técnica de ${promo.name}">
         <span class="promo-badge-tag">${discountTag}</span>
-        <span class="promo-photo-counter">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <circle cx="8.5" cy="8.5" r="1.5"></circle>
-            <polyline points="21 15 16 10 5 21"></polyline>
-          </svg>
-          <span class="promo-counter-num">1 / ${images.length}</span>
-        </span>
+        ${hasMultipleImages ? `
+          <span class="promo-photo-counter">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <span class="promo-counter-num">1 / ${images.length}</span>
+          </span>
+        ` : ''}
 
         <div class="promo-carousel" data-promo-id="${promo.id}">
           <div class="promo-carousel-track">
@@ -1924,28 +1863,30 @@ function renderPromosGrid() {
             `).join('')}
           </div>
 
-          <!-- Flechas de navegación manual -->
-          <button type="button" class="promo-carousel-arrow prev" data-action="prev-slide" aria-label="Foto anterior" title="Foto anterior">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
-          </button>
-          <button type="button" class="promo-carousel-arrow next" data-action="next-slide" aria-label="Siguiente foto" title="Siguiente foto">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-          </button>
+          ${hasMultipleImages ? `
+            <!-- Flechas de navegación manual -->
+            <button type="button" class="promo-carousel-arrow prev" data-action="prev-slide" aria-label="Foto anterior" title="Foto anterior">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <button type="button" class="promo-carousel-arrow next" data-action="next-slide" aria-label="Siguiente foto" title="Siguiente foto">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
 
-          <!-- Indicadores de puntos -->
-          <div class="promo-carousel-dots">
-            ${images.map((_, idx) => `
-              <button type="button" class="promo-carousel-dot ${idx === 0 ? 'active' : ''}" data-index="${idx}" aria-label="Ir a foto ${idx + 1}" title="Foto ${idx + 1}"></button>
-            `).join('')}
-          </div>
+            <!-- Indicadores de puntos -->
+            <div class="promo-carousel-dots">
+              ${images.map((_, idx) => `
+                <button type="button" class="promo-carousel-dot ${idx === 0 ? 'active' : ''}" data-index="${idx}" aria-label="Ir a foto ${idx + 1}" title="Foto ${idx + 1}"></button>
+              `).join('')}
+            </div>
+          ` : ''}
 
-          <span class="promo-quick-hint">
+          <button type="button" class="promo-quick-hint" data-action="promo-detail" data-id="${promo.id}">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
               <circle cx="12" cy="12" r="3"></circle>
             </svg>
             Ver Ficha Técnica
-          </span>
+          </button>
         </div>
 
         <div class="promo-body">
@@ -2135,24 +2076,7 @@ function initMobileMenu() {
   });
 
   drawer.addEventListener('click', (e) => {
-    const navLink = e.target.closest('.mobile-nav-link');
-    if (navLink) {
-      closeMenu();
-      const href = navLink.getAttribute('href');
-      if (href && (href.startsWith('#') || href.startsWith('/#'))) {
-        const hash = href.replace('/', '');
-        const targetEl = document.querySelector(hash);
-        if (targetEl) {
-          e.preventDefault();
-          setTimeout(() => {
-            targetEl.scrollIntoView({ behavior: 'smooth' });
-          }, 150);
-        }
-      }
-      return;
-    }
-
-    if (e.target === drawer || e.target.closest('.mobile-wsp-link') || e.target.closest('.mobile-ig-link')) {
+    if (e.target === drawer || e.target.closest('.mobile-nav-link') || e.target.closest('.mobile-wsp-link') || e.target.closest('.mobile-ig-link')) {
       closeMenu();
     }
   });

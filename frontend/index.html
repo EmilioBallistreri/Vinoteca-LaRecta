@@ -112,23 +112,26 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/css/styles.css?v=20261125_client_auth" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261221_mobile_ux" />
 </head>
 <body>
 
-  <!-- ================= PANTALLA DE BIENVENIDA FIJA (PC & MÓVIL) ================= -->
+  <!-- ================= PANTALLA DE BIENVENIDA (SOLO 1 VEZ POR SESIÓN) ================= -->
   <div id="welcomeSplashScreen" class="welcome-splash-screen" role="dialog" aria-modal="true" aria-label="Bienvenida a Vinoteca La Recta">
     <div class="splash-inner">
       <div class="splash-logo-wrap">
-        <img src="/public/logo-vinoteca.jpg" alt="Vinoteca La Recta - Cava de Autor y Vinos en Córdoba" class="splash-logo-img" />
+        <img src="/public/logo-vinoteca.webp" alt="Vinoteca La Recta - Cava de Autor y Vinos en Córdoba" class="splash-logo-img" />
         <div class="splash-logo-ring"></div>
       </div>
       <div class="splash-brand-title">VINOTECA LA RECTA</div>
+      <button type="button" id="splashEnterBtn" class="splash-enter-btn">
+        Entrar a la Cava &rarr;
+      </button>
     </div>
 
     <!-- Indicador inferior para deslizar o hacer clic -->
     <div class="splash-scroll-prompt">
-      <span class="splash-scroll-text">Desliza para continuar</span>
+      <span class="splash-scroll-text">Deslizá o tocá para continuar</span>
       <div class="splash-scroll-arrow">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
           <polyline points="6 9 12 15 18 9"></polyline>
@@ -141,7 +144,14 @@
       var splash = document.getElementById('welcomeSplashScreen');
       if (!splash) return;
 
-      // Bloquear scroll de la página mientras la pantalla de bienvenida esté fija
+      // Mostrar bienvenida solo una vez por sesión (evita fricción al volver o navegar)
+      var alreadySeen = false;
+      try { alreadySeen = sessionStorage.getItem('vlr_splash_seen') === '1'; } catch (e) {}
+      if (alreadySeen || window.location.hash) {
+        splash.style.display = 'none';
+        return;
+      }
+
       document.documentElement.style.overflow = 'hidden';
       document.body.style.overflow = 'hidden';
 
@@ -149,44 +159,36 @@
       function dismiss() {
         if (isDismissed) return;
         isDismissed = true;
+        try { sessionStorage.setItem('vlr_splash_seen', '1'); } catch (e) {}
         splash.classList.add('slide-up');
         document.documentElement.style.overflow = '';
         document.body.style.overflow = '';
         setTimeout(function() {
           splash.style.display = 'none';
-        }, 850);
+        }, 700);
       }
 
-      // 1. Rueda del ratón o scroll trackpad (PC)
       window.addEventListener('wheel', function(e) {
-        if (!isDismissed && (e.deltaY > 3 || e.deltaY < -3)) {
-          dismiss();
-        }
+        if (!isDismissed && Math.abs(e.deltaY) > 3) dismiss();
       }, { passive: true });
 
-      // 2. Gesto táctil de deslizamiento (Celulares)
       var touchStartY = 0;
       window.addEventListener('touchstart', function(e) {
-        if (e.touches && e.touches[0]) {
-          touchStartY = e.touches[0].clientY;
-        }
+        if (e.touches && e.touches[0]) touchStartY = e.touches[0].clientY;
       }, { passive: true });
 
       window.addEventListener('touchmove', function(e) {
         if (!isDismissed && e.touches && e.touches[0]) {
-          var diffY = touchStartY - e.touches[0].clientY;
-          if (Math.abs(diffY) > 15) {
-            dismiss();
-          }
+          if (Math.abs(touchStartY - e.touches[0].clientY) > 15) dismiss();
         }
       }, { passive: true });
 
-      // 3. Clic o toque directo en cualquier parte de la pantalla
       splash.addEventListener('click', dismiss);
+      var enterBtn = document.getElementById('splashEnterBtn');
+      if (enterBtn) enterBtn.addEventListener('click', function(e) { e.stopPropagation(); dismiss(); });
 
-      // 4. Teclas de desplazamiento
       window.addEventListener('keydown', function(e) {
-        if (!isDismissed && (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ' || e.key === 'Enter')) {
+        if (!isDismissed && (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) {
           dismiss();
         }
       });
@@ -198,14 +200,14 @@
     <div class="container navbar">
       <!-- Marca Oficial y Escudo -->
       <a href="/" class="nav-brand">
-        <img src="/public/logo-vinoteca.jpg" alt="Escudo Oficial Vinoteca La Recta - Vinos y Bebidas en Córdoba" class="brand-logo-img" />
+        <img src="/public/logo-vinoteca.webp" alt="Escudo Oficial Vinoteca La Recta - Vinos y Bebidas en Córdoba" class="brand-logo-img" />
         <div class="brand-text-block">
           <span class="brand-title">VINOTECA LA RECTA</span>
         </div>
       </a>
 
-      <!-- Menú de Navegación Formal (Página única integral) -->
-      <nav class="desktop-nav">
+      <!-- Menú de Navegación Formal -->
+      <nav class="desktop-nav" aria-label="Navegación principal">
         <ul class="nav-menu">
           <li><a href="#inicio" class="nav-link active">INICIO</a></li>
           <li><a href="#preventa" class="nav-link">PRE-VENTA</a></li>
@@ -215,14 +217,15 @@
               <span class="nav-badge-off">OFERTAS</span>
             </a>
           </li>
+          <li><a href="/productos" class="nav-link">CATÁLOGO</a></li>
+          <li><a href="/mayorista" class="nav-link">MAYORISTA</a></li>
           <li><a href="#nosotros" class="nav-link">NOSOTROS</a></li>
         </ul>
       </nav>
 
-      <!-- Acciones de Cabecera: Instagram | Botón Registrarse / Acceso | Carrito | Botón Menú Móvil -->
+      <!-- Acciones de Cabecera -->
       <div class="nav-actions">
-        <!-- Enlace a Instagram Oficial -->
-        <a href="https://instagram.com/vinoteca.larecta" target="_blank" rel="noopener noreferrer" class="nav-btn nav-icon-btn nav-instagram-link" title="Instagram Oficial">
+        <a href="https://instagram.com/vinoteca.larecta" target="_blank" rel="noopener noreferrer" class="nav-btn nav-icon-btn nav-instagram-link" aria-label="Instagram Oficial" title="Instagram Oficial">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
             <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
@@ -230,11 +233,9 @@
           </svg>
         </a>
 
-        <!-- Botón para Registrarse / Mi Cuenta (Ubicado entre Instagram y Carrito) -->
         <div id="navUserContainer"></div>
 
-        <!-- Carrito de Compras de Cava (Click siempre activo) -->
-        <button id="navCartBtn" class="nav-btn nav-cart-btn" title="Ver Cava / Pedido">
+        <button id="navCartBtn" class="nav-btn nav-cart-btn" aria-label="Ver Carrito de Compras" title="Ver Cava / Pedido">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
             <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -243,7 +244,6 @@
           <span id="navCartCount" class="cart-badge-count">0</span>
         </button>
 
-        <!-- Botón Hamburguesa de Menú Móvil -->
         <button id="mobileMenuToggleBtn" class="nav-btn mobile-menu-toggle-btn" aria-label="Abrir Menú" title="Menú">
           <span class="hamburger-bar"></span>
           <span class="hamburger-bar"></span>
@@ -257,13 +257,14 @@
   <div id="festivityTopRibbon" class="festivity-top-ribbon" style="display: none;"></div>
   <div id="festivityAmbientDecor" class="festivity-ambient-decor" aria-hidden="true"></div>
 
+  <main>
   <!-- ================= SECCIÓN HERO PRINCIPAL CON CARRUSEL DE FONDO ================= -->
   <section id="inicio" class="hero-section">
     <!-- Carrusel de imágenes de fondo automáticas con crossfade -->
     <div id="heroCarousel" class="hero-carousel">
-      <div class="hero-slide active" style="background-image: url('/public/hero/hero-1.jpg');"></div>
-      <div class="hero-slide" style="background-image: url('/public/hero/hero-2.jpg');"></div>
-      <div class="hero-slide" style="background-image: url('/public/hero/hero-3.jpg');"></div>
+      <div class="hero-slide active" style="background-image: url('/public/hero/hero-1.webp');"></div>
+      <div class="hero-slide" style="background-image: url('/public/hero/hero-2.webp');"></div>
+      <div class="hero-slide" style="background-image: url('/public/hero/hero-3.webp');"></div>
       <div class="hero-overlay"></div>
     </div>
 
@@ -309,7 +310,7 @@
               </svg>
             </div>
             <div class="hero-feat-text">
-              <h4>RETIRA SIN CARGO EN NUESTRO LOCAL</h4>
+              <div class="hero-feat-title">RETIRA SIN CARGO EN NUESTRO LOCAL</div>
               <p>Av. Recta Martinolli 8255 • Argüello</p>
             </div>
           </div>
@@ -323,7 +324,7 @@
               </svg>
             </div>
             <div class="hero-feat-text">
-              <h4>ÚNICO MEDIO DE PAGO</h4>
+              <div class="hero-feat-title">ÚNICO MEDIO DE PAGO</div>
               <p>Para estas promociones y descuentos especiales: efectivo y transferencia</p>
             </div>
           </div>
@@ -357,10 +358,10 @@
             <h3 id="preventaSelectedTitle" class="preventa-selected-title">Vinos de Colección</h3>
           </div>
           <div id="preventaFilterPills" class="preventa-filter-pills">
-          <button class="preventa-pill-btn active" data-category="todos">❖ Todos los Productos (12)</button>
-          <button class="preventa-pill-btn" data-category="espumantes">🍾 Espumantes y Champagne (4)</button>
-          <button class="preventa-pill-btn" data-category="vinos">🍷 Vinos (4)</button>
-          <button class="preventa-pill-btn" data-category="aperitivos">🍸 Aperitivos (4)</button>
+          <button type="button" class="preventa-pill-btn active" data-category="todos">❖ Todos</button>
+          <button type="button" class="preventa-pill-btn" data-category="espumantes">🍾 Espumantes</button>
+          <button type="button" class="preventa-pill-btn" data-category="vinos">🍷 Vinos</button>
+          <button type="button" class="preventa-pill-btn" data-category="aperitivos">🍸 Aperitivos</button>
         </div>
         </div>
 
@@ -385,9 +386,9 @@
       <!-- Tres cards de promociones exclusivas con carrusel interactivo -->
       <div id="promosGrid" class="promos-grid promos-grid-three"></div>
 
-      <div style="text-align: center; margin-top: 2.75rem;">
-        <a href="#preventa" class="btn-secondary" style="font-size: 0.86rem; padding: 0.85rem 2rem;">
-          Ver Toda la Colección en Pre-venta &rarr;
+      <div style="text-align: center; margin-top: 2.25rem;">
+        <a href="/productos" class="btn-secondary" style="font-size: 0.86rem; padding: 0.85rem 1.85rem;">
+          Explorar Catálogo Completo &rarr;
         </a>
       </div>
     </div>
@@ -399,7 +400,7 @@
       <div class="about-grid">
         <div class="about-content">
           <div class="about-header-lockup">
-            <img src="/public/logo-vinoteca.jpg" alt="Sello Oficial Vinoteca La Recta Argüello Córdoba" class="about-header-logo" />
+            <img src="/public/logo-vinoteca.webp" alt="Sello Oficial Vinoteca La Recta Argüello Córdoba" class="about-header-logo" />
             <div class="about-header-titles">
               <span class="section-tag" style="margin-bottom: 0.35rem;">Nuestra Historia</span>
               <h2 style="margin-bottom: 0;">Vinoteca La Recta • 38 Años de Historia</h2>
@@ -425,7 +426,7 @@
 
         <div class="about-visual-stack">
           <div class="about-img-wrap-relative">
-            <img src="/public/nosotros-solsticio.jpg" alt="Representantes oficiales de bodega Solsticio en Córdoba - Vinoteca La Recta" class="about-main-img" />
+            <img src="/public/nosotros-solsticio.webp" alt="Representantes oficiales de bodega Solsticio en Córdoba - Vinoteca La Recta" class="about-main-img" loading="lazy" />
             <div class="about-solsticio-banner">
               <span class="about-solsticio-text">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;">
@@ -443,17 +444,24 @@
               </span>
             </div>
           </div>
-          <a href="https://www.google.com/maps/place/Vinoteca+La+Recta/@-31.347138,-64.279786,17z/data=!3m2!4b1!5s0x94329c27f7fd4923:0x27291cb4f1bd05a5!4m6!3m5!1s0x94329c27f70b2869:0x9d2a7b9c8ee6c518!8m2!3d-31.3471426!4d-64.2772111!16s%2Fg%2F1wk4f42p?entry=ttu&g_ep=EgoyMDI2MTAyNS4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" class="about-floating-card" title="Abrir ubicación en Google Maps">
+          <div class="about-floating-card">
             <strong>📍 Recta Martinolli 8255</strong>
             <span>Argüello, Córdoba • Cava &amp; Colección</span>
-            <div style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--gold-primary); font-weight: 700;">
-              Ver en Google Maps &rarr; • 351 246-0017
+            <div class="about-card-links">
+              <a href="https://www.google.com/maps/place/Vinoteca+La+Recta/@-31.347138,-64.279786,17z/data=!3m2!4b1!5s0x94329c27f7fd4923:0x27291cb4f1bd05a5!4m6!3m5!1s0x94329c27f70b2869:0x9d2a7b9c8ee6c518!8m2!3d-31.3471426!4d-64.2772111!16s%2Fg%2F1wk4f42p?entry=ttu&g_ep=EgoyMDI2MTAyNS4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" class="about-card-action">
+                Ver en Google Maps &rarr;
+              </a>
+              <span class="about-card-sep" aria-hidden="true">•</span>
+              <a href="tel:+5493512460017" class="about-card-action">
+                📞 351 246-0017
+              </a>
             </div>
-          </a>
+          </div>
         </div>
       </div>
     </div>
   </section>
+  </main>
 
   <!-- ================= PIE DE PÁGINA (FOOTER COMPACTO) ================= -->
   <footer class="site-footer">
@@ -461,7 +469,7 @@
       <div class="footer-top">
         <div class="footer-brand-col">
           <div class="brand-block">
-            <img src="/public/logo-vinoteca.jpg" alt="Vinoteca La Recta - Vinos de Colección en Córdoba" style="width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--gold-primary);" />
+            <img src="/public/logo-vinoteca.webp" alt="Vinoteca La Recta - Vinos de Colección en Córdoba" style="width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--gold-primary);" loading="lazy" />
             <div>
               <h3 style="font-family: var(--font-brand); font-size: 1.15rem; color: #fff; letter-spacing: 0.12em;">VINOTECA LA RECTA</h3>
               <span style="font-size: 0.68rem; color: var(--gold-primary); letter-spacing: 0.2em; text-transform: uppercase;">Cava de Autor • Córdoba</span>
@@ -504,7 +512,8 @@
           <h4>Navegación</h4>
           <ul class="footer-nav-list">
             <li><a href="#inicio">Portada Principal</a></li>
-            <li><a href="#preventa">Pre-venta de Cava</a></li>
+            <li><a href="/productos">Catálogo Completo</a></li>
+            <li><a href="/mayorista">Canal Mayorista</a></li>
             <li><a href="#promos">Promociones</a></li>
             <li><a href="#nosotros">Nuestra Historia</a></li>
           </ul>
@@ -552,7 +561,7 @@
       </div>
 
       <div class="footer-bottom">
-        <div>&copy; 2024 Vinoteca La Recta. Todos los derechos reservados.<button id="secretAdminTrigger" class="secret-admin-trigger" title="Acceso de Gestión" aria-label="Acceso de Gestión">❖</button></div>
+        <div>&copy; 2026 Vinoteca La Recta. Todos los derechos reservados.<button id="secretAdminTrigger" class="secret-admin-trigger" title="Acceso de Gestión" aria-label="Acceso de Gestión">❖</button></div>
         <div>Av. Recta Martinolli 8255 • Argüello, Córdoba</div>
         <p class="footer-legal-notice">
           Beber con moderación. Prohibida su venta a menores de 18 años. Ley Nacional de Lucha contra el Alcoholismo N° 24.788.
@@ -723,15 +732,15 @@
       <form id="wspExpressForm" class="wsp-express-form">
         <div class="form-group">
           <label class="form-label" for="wspCustomerName">Nombre y Apellido *</label>
-          <input type="text" id="wspCustomerName" required class="form-input" placeholder="Ej: Juan Pérez" autofocus />
+          <input type="text" id="wspCustomerName" required autocomplete="name" class="form-input" placeholder="Ej: Juan Pérez" />
         </div>
         <div class="form-group">
           <label class="form-label" for="wspCustomerDni">DNI *</label>
-          <input type="text" id="wspCustomerDni" required class="form-input" placeholder="Ej: 38123456" />
+          <input type="text" id="wspCustomerDni" required inputmode="numeric" class="form-input" placeholder="Ej: 38123456" />
         </div>
         <div class="form-group">
           <label class="form-label" for="wspCustomerPhone">Teléfono / WhatsApp de Contacto *</label>
-          <input type="tel" id="wspCustomerPhone" required class="form-input" placeholder="Ej: 351 234 5678" />
+          <input type="tel" id="wspCustomerPhone" required autocomplete="tel" class="form-input" placeholder="Ej: 351 234 5678" />
         </div>
         <div class="wsp-express-hint">
           <span>🔒</span> Tus datos se recordarán en este dispositivo para futuras compras rápidas.
@@ -759,53 +768,36 @@
     </div>
   </div>
 
-  <!-- ================= MODAL: INGRESO & REGISTRO ================= -->
-  <div id="authModal" class="modal-overlay">
-    <div class="modal-card">
-      <button class="modal-close-btn" title="Cerrar">
+  <!-- ================= MODAL: IDENTIFICACIÓN DE CLIENTE (SIMPLIFICADO) ================= -->
+  <div id="authModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card auth-modal-card">
+      <button class="modal-close-btn" aria-label="Cerrar" title="Cerrar">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
         </svg>
       </button>
 
-      <div class="auth-tabs">
-        <button id="tabLoginBtn" class="auth-tab-btn active">Ingresar a mi Cuenta</button>
-        <button id="tabRegisterBtn" class="auth-tab-btn">Registrarme como Cliente</button>
+      <div class="auth-modal-header">
+        <span class="section-tag" style="margin-bottom: 0.4rem;">Tu Cuenta en La Recta</span>
+        <h3 id="authModalTitle" class="auth-modal-title">Ingresá tus datos</h3>
+        <p class="auth-modal-subtitle">Te identificamos automáticamente para agilizar tus pedidos y consultar tu historial.</p>
       </div>
 
-      <!-- Login Form (Cliente) -->
       <form id="loginForm">
         <div class="form-group">
           <label class="form-label" for="loginName">Nombre y Apellido *</label>
-          <input type="text" id="loginName" required class="form-input" placeholder="Tu nombre completo" />
+          <input type="text" id="loginName" required autocomplete="name" class="form-input" placeholder="Ej: Juan Pérez" />
         </div>
         <div class="form-group">
           <label class="form-label" for="loginDni">DNI *</label>
-          <input type="text" id="loginDni" required class="form-input" placeholder="Ej: 38123456" />
+          <input type="text" id="loginDni" required inputmode="numeric" class="form-input" placeholder="Ej: 38123456" />
         </div>
         <div class="form-group">
-          <label class="form-label" for="loginPhone">Teléfono / WhatsApp de Contacto *</label>
-          <input type="tel" id="loginPhone" required class="form-input" placeholder="Ej: 351 234 5678" />
+          <label class="form-label" for="loginPhone">Teléfono / WhatsApp *</label>
+          <input type="tel" id="loginPhone" required autocomplete="tel" class="form-input" placeholder="Ej: 351 234 5678" />
         </div>
-        <button type="submit" class="auth-submit-btn">Ingresar a mi Cuenta</button>
-      </form>
-
-      <!-- Register Form (Cliente) -->
-      <form id="registerForm" style="display: none;">
-        <div class="form-group">
-          <label class="form-label" for="regName">Nombre y Apellido *</label>
-          <input type="text" id="regName" required class="form-input" placeholder="Tu nombre completo" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="regDni">DNI *</label>
-          <input type="text" id="regDni" required class="form-input" placeholder="Ej: 38123456" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="regPhone">Teléfono de Contacto / WhatsApp *</label>
-          <input type="tel" id="regPhone" required class="form-input" placeholder="Ej: 351 234 5678" />
-        </div>
-        <button type="submit" class="auth-submit-btn">Crear mi Cuenta de Cliente</button>
+        <button type="submit" class="auth-submit-btn">Continuar con mis Datos</button>
       </form>
 
       <div id="authError" class="auth-error-msg"></div>
@@ -853,11 +845,11 @@
       <form id="adminSecretLoginForm">
         <div class="form-group">
           <label class="form-label" for="adminSecretEmail">Correo Electrónico de la Vinoteca</label>
-          <input type="email" id="adminSecretEmail" required class="form-input" placeholder="vinotecalarecta7@gmail.com" />
+          <input type="email" id="adminSecretEmail" required autocomplete="username" class="form-input" placeholder="vinotecalarecta7@gmail.com" />
         </div>
         <div class="form-group">
           <label class="form-label" for="adminSecretPassword">Contraseña de Administración</label>
-          <input type="password" id="adminSecretPassword" required class="form-input" placeholder="••••••••" />
+          <input type="password" id="adminSecretPassword" required autocomplete="current-password" class="form-input" placeholder="••••••••" />
         </div>
         <button type="submit" class="auth-submit-btn" style="background: linear-gradient(135deg, var(--gold-primary), #8f7028); color: #000; font-weight: 700;">
           Ingresar al Panel de Administración &rarr;
@@ -867,14 +859,10 @@
     </div>
   </div>
 
-      <div id="authError" class="auth-error-msg"></div>
-    </div>
-  </div>
-
   <!-- ================= MODAL: FINALIZAR PEDIDO ================= -->
   <div id="checkoutModal" class="modal-overlay">
     <div class="modal-card">
-      <button class="modal-close-btn" title="Cerrar">
+      <button class="modal-close-btn" aria-label="Cerrar" title="Cerrar">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -883,24 +871,24 @@
 
       <div style="margin-bottom: 1.75rem;">
         <h3 style="font-family: var(--font-serif); font-size: 1.9rem; color: #fff;">Confirmación de Pedido</h3>
-        <span style="font-size: 0.85rem; color: var(--gold-champagne);">Complete sus datos para coordinar el retiro en nuestro local</span>
+        <span style="font-size: 0.85rem; color: var(--gold-champagne);">Completá tus datos para coordinar el retiro en nuestro local</span>
       </div>
 
       <form id="checkoutForm">
         <div class="form-group">
-          <label class="form-label">Nombre y Apellido *</label>
-          <input type="text" id="checkoutName" required class="form-input" placeholder="Nombre completo" />
+          <label class="form-label" for="checkoutName">Nombre y Apellido *</label>
+          <input type="text" id="checkoutName" required autocomplete="name" class="form-input" placeholder="Nombre completo" />
         </div>
         <div class="form-group">
-          <label class="form-label">Correo Electrónico *</label>
-          <input type="email" id="checkoutEmail" required class="form-input" placeholder="correo@ejemplo.com" />
+          <label class="form-label" for="checkoutPhone">Teléfono / WhatsApp *</label>
+          <input type="tel" id="checkoutPhone" required autocomplete="tel" class="form-input" placeholder="+54 351 1234567" />
         </div>
         <div class="form-group">
-          <label class="form-label">Teléfono de Contacto / WhatsApp *</label>
-          <input type="tel" id="checkoutPhone" required class="form-input" placeholder="+54 351 1234567" />
+          <label class="form-label" for="checkoutEmail">Correo Electrónico (Opcional)</label>
+          <input type="email" id="checkoutEmail" autocomplete="email" class="form-input" placeholder="correo@ejemplo.com" />
         </div>
         <div class="form-group">
-          <label class="form-label">Punto de Retiro del Pedido</label>
+          <label class="form-label" for="checkoutAddress">Punto de Retiro del Pedido</label>
           <input type="text" id="checkoutAddress" readonly class="form-input" value="Retiro en Local: Av. Recta Martinolli 8255, Argüello, Córdoba" style="background: rgba(255,255,255,0.05); color: var(--gold-champagne); cursor: not-allowed; border-color: rgba(200, 169, 106, 0.4);" />
         </div>
 
@@ -987,7 +975,7 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">Notas o Preferencia de Retiro (Opcional)</label>
+          <label class="form-label" for="checkoutNotes">Notas o Preferencia de Retiro (Opcional)</label>
           <textarea id="checkoutNotes" rows="2" class="form-textarea" placeholder="Día u horario estimado en que pasará a retirar"></textarea>
         </div>
 
@@ -1039,10 +1027,13 @@
         <span class="mobile-menu-brand">VINOTECA LA RECTA</span>
         <button id="mobileMenuCloseBtn" class="mobile-menu-close" aria-label="Cerrar menú">&times;</button>
       </div>
+      <div id="mobileMenuAccountSlot" class="mobile-menu-account-slot"></div>
       <ul class="mobile-nav-list">
         <li><a href="#inicio" class="mobile-nav-link">🏠 Inicio</a></li>
         <li><a href="#preventa" class="mobile-nav-link">🍾 Pre-venta de Productos</a></li>
         <li><a href="#promos" class="mobile-nav-link">🏷️ Promociones Exclusivas</a></li>
+        <li><a href="/productos" class="mobile-nav-link">🍷 Catálogo Completo</a></li>
+        <li><a href="/mayorista" class="mobile-nav-link">🏢 Canal Mayorista</a></li>
         <li><a href="#nosotros" class="mobile-nav-link">🏛️ Quiénes Somos</a></li>
       </ul>
       <div class="mobile-menu-footer">
@@ -1060,6 +1051,6 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Script Principal de la Tienda -->
-  <script type="module" src="/js/app.js?v=20261125_client_auth"></script>
+  <script type="module" src="/js/app.js?v=20261221_mobile_ux"></script>
 </body>
 </html>

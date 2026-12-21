@@ -264,7 +264,7 @@ function renderWholesaleOrderPanel() {
     if (state.wholesaleItems.length === 0) {
       listEl.innerHTML = `
         <div style="text-align: center; padding: 1.5rem 0.5rem; color: var(--text-muted); font-size: 0.84rem;">
-          Aún no ha sumado cajas a su pedido comercial. Seleccione las etiquetas del catálogo izquierdo.
+          Aún no sumaste cajas a tu pedido comercial. Elegí las etiquetas del catálogo.
         </div>
       `;
     } else {
@@ -502,56 +502,124 @@ function setupEvents() {
     document.getElementById('wholesaleSuccessModal')?.classList.remove('active');
   });
 
-  // Auth modal tabs & forms
-  document.getElementById('tabLoginBtn')?.addEventListener('click', () => auth.switchTab('login'));
-  document.getElementById('tabRegisterBtn')?.addEventListener('click', () => auth.switchTab('register'));
+  // Auth modal close & unified client form
+  document.getElementById('authModalCloseBtn')?.addEventListener('click', () => auth.closeModal());
+  document.getElementById('authModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'authModal') auth.closeModal();
+  });
 
   document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const email = document.getElementById('loginEmail').value;
-    const pass = document.getElementById('loginPassword').value;
+    const name = document.getElementById('loginName')?.value.trim();
+    const dni = document.getElementById('loginDni')?.value.trim();
+    const phone = document.getElementById('loginPhone')?.value.trim();
     const errEl = document.getElementById('authError');
+
+    if (!name || !dni || !phone) {
+      if (errEl) errEl.textContent = 'Por favor completá Nombre, DNI y Teléfono.';
+      return;
+    }
+
     try {
-      if (errEl) errEl.textContent = 'Verificando credenciales...';
-      const res = await api.login(email, pass);
+      if (errEl) errEl.textContent = 'Guardando tus datos...';
+      const res = await api.identifyClient({ name, dni, phone });
       auth.setUser(res.user);
       auth.closeModal();
       showToast(`¡Bienvenido/a ${res.user.name}!`);
     } catch (err) {
-      if (errEl) errEl.textContent = err.message;
-    }
-  });
-
-  document.getElementById('registerForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const name = document.getElementById('regName').value;
-    const email = document.getElementById('regEmail').value;
-    const phone = document.getElementById('regPhone').value;
-    const address = document.getElementById('regAddress').value;
-    const pass = document.getElementById('regPassword').value;
-    const errEl = document.getElementById('authError');
-    try {
-      if (errEl) errEl.textContent = 'Registrando cuenta...';
-      const res = await api.register({ name, email, phone, address, password: pass });
-      auth.setUser(res.user);
-      auth.closeModal();
-      showToast(`Cuenta creada exitosamente. Bienvenido/a ${res.user.name}.`);
-    } catch (err) {
-      if (errEl) errEl.textContent = err.message;
+      if (errEl) errEl.textContent = err.message || 'No pudimos guardar tus datos.';
     }
   });
 
   // Retail Cart Drawer open/close
+  const renderRetailCartSummary = () => {
+    const data = cart.getCartData();
+    const navBadge = document.getElementById('navCartCount');
+    if (navBadge) navBadge.textContent = data.count;
+    const countPill = document.getElementById('cartDrawerCountPill');
+    if (countPill) countPill.textContent = `${data.count} ${data.count === 1 ? 'unidad' : 'unidades'}`;
+    const itemsEl = document.getElementById('cartDrawerItems');
+    const subEl = document.getElementById('cartDrawerSubtotal');
+    const totEl = document.getElementById('cartDrawerTotal');
+    if (subEl) subEl.textContent = formatCurrency(data.subtotal);
+    if (totEl) totEl.textContent = formatCurrency(data.total);
+    if (itemsEl) {
+      if (!data.items.length) {
+        itemsEl.innerHTML = `<div class="cart-empty-message"><p style="color:#fff;margin-bottom:0.4rem;">Tu carrito minorista está vacío</p><p style="font-size:0.84rem;">Podés sumar cajas en el catálogo mayorista o visitar la tienda minorista.</p></div>`;
+      } else {
+        itemsEl.innerHTML = data.items.map(item => `
+          <div class="cart-item" data-id="${item.id}">
+            <img src="${item.image}" alt="${item.name}" class="cart-item-img" />
+            <div class="cart-item-info">
+              <span class="cart-item-bodega">${item.bodega || ''}</span>
+              <h4 class="cart-item-title">${item.name}</h4>
+              <div class="cart-item-controls">
+                <span style="font-size:0.82rem;color:var(--text-muted);">${item.quantity} u.</span>
+                <span class="cart-item-price-badge">${formatCurrency(item.price * item.quantity)}</span>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+  };
+
   document.getElementById('navCartBtn')?.addEventListener('click', () => {
+    renderRetailCartSummary();
     document.getElementById('cartDrawerOverlay')?.classList.add('active');
+    document.body.style.overflow = 'hidden';
   });
   document.getElementById('cartCloseBtn')?.addEventListener('click', () => {
     document.getElementById('cartDrawerOverlay')?.classList.remove('active');
+    document.body.style.overflow = '';
+  });
+  document.getElementById('cartDrawerOverlay')?.addEventListener('click', (e) => {
+    if (e.target.id === 'cartDrawerOverlay') {
+      document.getElementById('cartDrawerOverlay')?.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+  });
+}
+
+function initMobileMenu() {
+  const toggleBtn = document.getElementById('mobileMenuToggleBtn');
+  const drawer = document.getElementById('mobileMenuDrawer');
+  const closeBtn = document.getElementById('mobileMenuCloseBtn');
+  if (!toggleBtn || !drawer) return;
+
+  const openMenu = () => {
+    drawer.classList.add('active');
+    drawer.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  };
+  const closeMenu = () => {
+    drawer.classList.remove('active');
+    drawer.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  };
+
+  toggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openMenu();
+  });
+  closeBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeMenu();
+  });
+  drawer.addEventListener('click', (e) => {
+    if (e.target === drawer || e.target.closest('.mobile-nav-link') || e.target.closest('.mobile-wsp-link') || e.target.closest('.mobile-ig-link')) {
+      closeMenu();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawer.classList.contains('active')) closeMenu();
   });
 }
 
 async function initWholesalePage() {
-  auth.updateHeaderUI();
+  initMobileMenu();
+  auth.init();
+  cart.init();
   loadWholesaleCart();
   setupEvents();
 

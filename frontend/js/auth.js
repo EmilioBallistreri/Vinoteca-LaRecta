@@ -49,24 +49,59 @@ export const auth = {
     window.location.reload();
   },
 
+  updateHeaderUI() {
+    this.updateUI();
+  },
+
   updateUI() {
     const userContainer = document.getElementById('navUserContainer');
+    const mobileAccountSlot = document.getElementById('mobileMenuAccountSlot');
+    if (mobileAccountSlot) {
+      if (!this.currentUser) {
+        mobileAccountSlot.innerHTML = `
+          <button type="button" id="mobileMenuAuthBtn" class="mobile-account-btn">
+            👤 Mis Datos / Identificarme
+          </button>
+        `;
+        document.getElementById('mobileMenuAuthBtn')?.addEventListener('click', () => {
+          document.getElementById('mobileMenuDrawer')?.classList.remove('active');
+          document.body.style.overflow = '';
+          auth.openModal('login');
+        });
+      } else {
+        const firstName = (this.currentUser.name || 'Cliente').trim().split(' ')[0];
+        mobileAccountSlot.innerHTML = `
+          <div class="mobile-account-summary">
+            <span class="mobile-account-name">👤 Hola, <strong>${firstName}</strong></span>
+            <div class="mobile-account-actions">
+              <button type="button" id="mobileMenuOrdersBtn" class="mobile-account-mini-btn">📋 Mis Pedidos</button>
+              <button type="button" id="mobileMenuLogoutBtn" class="mobile-account-mini-btn logout">Salir</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('mobileMenuOrdersBtn')?.addEventListener('click', () => {
+          document.getElementById('mobileMenuDrawer')?.classList.remove('active');
+          document.body.style.overflow = '';
+          window.dispatchEvent(new CustomEvent('vlr:view-orders', { detail: { user: this.currentUser, email: this.currentUser.email } }));
+        });
+        document.getElementById('mobileMenuLogoutBtn')?.addEventListener('click', () => auth.logout());
+      }
+    }
+
     if (!userContainer) return;
 
     if (!this.currentUser) {
       userContainer.innerHTML = `
-        <button id="openRegisterBtn" class="nav-btn register-nav-btn" title="Registrarse o Iniciar Sesión">
+        <button id="openRegisterBtn" class="nav-btn register-nav-btn" aria-label="Mi Cuenta o Identificarse" title="Mi Cuenta / Identificarse">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="8.5" cy="7" r="4"></circle>
-            <line x1="20" y1="8" x2="20" y2="14"></line>
-            <line x1="23" y1="11" x2="17" y2="11"></line>
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
           </svg>
-          <span class="btn-text">Registrarse</span>
+          <span class="btn-text">Mi Cuenta</span>
         </button>
       `;
       const regBtn = document.getElementById('openRegisterBtn');
-      if (regBtn) regBtn.onclick = () => auth.openModal('register');
+      if (regBtn) regBtn.onclick = () => auth.openModal('login');
     } else {
       const isAdmin = this.isAdmin();
       const firstName = (this.currentUser.name || 'Usuario').trim().split(' ')[0];
@@ -148,12 +183,14 @@ export const auth = {
     const modal = document.getElementById('authModal');
     if (!modal) return;
     modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
     this.switchTab(initialTab);
   },
 
   closeModal() {
     const modal = document.getElementById('authModal');
     if (modal) modal.classList.remove('active');
+    document.body.style.overflow = '';
   },
 
   switchTab(tab) {
@@ -163,6 +200,12 @@ export const auth = {
     const formRegister = document.getElementById('registerForm');
     const authError = document.getElementById('authError');
     if (authError) authError.textContent = '';
+
+    // Si el modal es de formulario único (simplificado), no alternar pestañas
+    if (!tabRegister || !formRegister) {
+      if (formLogin) formLogin.style.display = 'block';
+      return;
+    }
 
     if (tab === 'login') {
       tabLogin?.classList.add('active');

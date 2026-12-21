@@ -1,5 +1,6 @@
 // Catálogo de Festividades y Diseños Únicos para Vinoteca La Recta
 // Cada festividad posee su propia paleta cromática, tipografía de acento, ornamentos flotantes, cinta superior y sugerencias de banner/promos.
+import { optimizeLocalImageUrl } from './api.js';
 
 export const FESTIVITIES_CATALOG = {
   clasico: {
@@ -279,12 +280,14 @@ export function applySiteCustomization(siteConfig) {
   const ribbon = document.getElementById('festivityTopRibbon');
   if (ribbon) {
     if (fest.id !== 'clasico' && fest.ribbonText) {
+      const hasLocalPromosSection = Boolean(document.getElementById('promos'));
+      const ribbonHref = hasLocalPromosSection ? '#promos' : '/productos?categoria=promos';
       ribbon.style.display = 'block';
       ribbon.innerHTML = `
         <div class="container festivity-ribbon-inner">
           <span class="festivity-ribbon-badge">${fest.emoji} ${fest.name}</span>
           <span class="festivity-ribbon-text">${fest.ribbonText}</span>
-          <a href="#promos" class="festivity-ribbon-link">Ver Especial &rarr;</a>
+          <a href="${ribbonHref}" class="festivity-ribbon-link">Ver Especial &rarr;</a>
         </div>
       `;
     } else {
@@ -381,13 +384,13 @@ export function applySiteCustomization(siteConfig) {
   const heroCarousel = document.getElementById('heroCarousel');
   const heroDotsContainer = document.getElementById('heroDotsContainer');
   const defaultHeroSlides = [
-    { id: 'slide-1', image: '/public/hero/hero-1.jpg', label: 'Fachada & Marquesina' },
-    { id: 'slide-2', image: '/public/hero/hero-2.jpg', label: 'Cava & Barricas' },
-    { id: 'slide-3', image: '/public/hero/hero-3.jpg', label: 'Colección de Vinos' }
+    { id: 'slide-1', image: '/public/hero/hero-1.webp', label: 'Fachada & Marquesina' },
+    { id: 'slide-2', image: '/public/hero/hero-2.webp', label: 'Cava & Barricas' },
+    { id: 'slide-3', image: '/public/hero/hero-3.webp', label: 'Colección de Vinos' }
   ];
 
   const validSlides = (Array.isArray(siteConfig.heroSlides) && siteConfig.heroSlides.length > 0 && !siteConfig.heroSlides.some(s => s.image && s.image.includes('unsplash.com')))
-    ? siteConfig.heroSlides
+    ? siteConfig.heroSlides.map(s => ({ ...s, image: optimizeLocalImageUrl(s.image) }))
     : defaultHeroSlides;
 
   if (heroCarousel) {

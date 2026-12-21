@@ -101,6 +101,59 @@ app.post('/api/auth/register', (req, res) => {
   }
 });
 
+app.post('/api/auth/client-identify', async (req, res) => {
+  try {
+    const { name, dni, phone } = req.body;
+    if (!name || !dni || !phone) {
+      return res.status(400).json({ error: 'Nombre, DNI y teléfono son obligatorios.' });
+    }
+
+    const cleanPhone = String(phone).replace(/\D/g, '');
+    const cleanDni = String(dni).replace(/\D/g, '');
+
+    let allUsers = db.getUsers();
+    try {
+      const cloudUsers = await supabase.getCloudUsers();
+      if (Array.isArray(cloudUsers) && cloudUsers.length > 0) {
+        allUsers = [...cloudUsers, ...allUsers];
+      }
+    } catch (_) {}
+
+    const found = allUsers.find(u => {
+      if (u.role && u.role.includes('admin')) return false;
+      const uPhone = String(u.phone || '').replace(/\D/g, '');
+      const uDni = String(u.dni || '').replace(/\D/g, '');
+      return (cleanDni && uDni === cleanDni) || (cleanPhone && uPhone === cleanPhone);
+    });
+
+    if (found) {
+      const safeFound = {
+        id: found.id,
+        name: name.trim() || found.name,
+        dni: dni.trim() || found.dni || '',
+        phone: phone.trim() || found.phone || '',
+        email: found.email || '',
+        role: 'cliente',
+        createdAt: found.createdAt || new Date().toISOString()
+      };
+      return res.json({ success: true, user: safeFound, existing: true });
+    }
+
+    const generatedEmail = `cliente_${cleanPhone || cleanDni || Date.now()}@vinotecalarecta.com.ar`;
+    const created = db.registerClient({
+      name: name.trim(),
+      dni: dni.trim(),
+      phone: phone.trim(),
+      email: generatedEmail,
+      password: 'vlr_' + (cleanPhone.slice(-4) || '1234')
+    });
+
+    return res.status(201).json({ success: true, user: created, existing: false });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 // ================= PRODUCTS ROUTES =================
 app.get('/api/products', async (req, res) => {
   const { category, subcategory, search, featured, promo } = req.query;
@@ -236,7 +289,7 @@ app.get('/api/orders', async (req, res) => {
 
 app.post('/api/orders', async (req, res) => {
   const { customer, items, total, paymentMethod } = req.body;
-  if (!customer || !customer.name || !customer.email || !items || !items.length) {
+  if (!customer || !customer.name || (!customer.email && !customer.phone) || !items || !items.length) {
     return res.status(400).json({ error: 'Datos de cliente y productos requeridos.' });
   }
 
@@ -299,6 +352,15 @@ app.post('/api/contact', (req, res) => {
 });
 
 app.get('/api/users', async (req, res) => {
+  let reqUser = null;
+  try {
+    reqUser = req.headers['x-user'] ? JSON.parse(req.headers['x-user']) : null;
+  } catch (_) {}
+  const isAdminReq = reqUser && (reqUser.role === 'superadministrador' || reqUser.role === 'administrador');
+  if (!isAdminReq) {
+    return res.status(403).json({ error: 'Acceso restringido a administradores.' });
+  }
+
   try {
     const cloudUsers = await supabase.getCloudUsers();
     if (cloudUsers && Array.isArray(cloudUsers) && cloudUsers.length > 0) {
